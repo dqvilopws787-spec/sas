@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VendaIA — Plataforma</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c14;
+    --bg2: #0d1420;
+    --card: #111827;
+    --card2: #162032;
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --red: #ef4444;
+    --text: #f0f4ff;
+    --muted: #8892a4;
+    --border: rgba(0,229,255,0.13);
+    --border2: rgba(255,255,255,0.07);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; overflow-x:hidden; }
+
+  /* ===== LOGIN PAGE ===== */
+  #login-page { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:2rem; background:var(--bg); position:relative; overflow:hidden; }
+  #login-page::before { content:''; position:absolute; width:600px; height:600px; border-radius:50%; background:radial-gradient(circle, rgba(0,229,255,.08) 0%, transparent 70%); top:50%; left:50%; transform:translate(-50%,-50%); }
+  .login-box { background:var(--card); border:1px solid var(--border); border-radius:24px; padding:2.5rem; width:100%; max-width:420px; position:relative; z-index:1; animation:fadeUp .5s ease; }
+  .login-logo { font-family:'Syne',sans-serif; font-size:2rem; font-weight:800; color:var(--accent); text-align:center; margin-bottom:.3rem; }
+  .login-logo span { color:var(--text); }
+  .login-sub { text-align:center; color:var(--muted); font-size:.9rem; margin-bottom:2rem; }
+  .form-group { margin-bottom:1.2rem; }
+  .form-group label { display:block; font-size:.85rem; color:var(--muted); margin-bottom:.5rem; font-weight:500; }
+  .form-group input { width:100%; background:var(--bg2); border:1px solid var(--border2); border-radius:10px; padding:.85rem 1rem; color:var(--text); font-family:'DM Sans',sans-serif; font-size:.95rem; transition:.2s; outline:none; }
+  .form-group input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(0,229,255,.1); }
+  .btn-login { width:100%; background:var(--accent); color:#000; border:none; padding:1rem; border-radius:50px; font-weight:700; font-size:1rem; font-family:'DM Sans',sans-serif; cursor:pointer; transition:.25s; margin-top:.5rem; }
+  .btn-login:hover { box-shadow:0 0 25px rgba(0,229,255,.4); }
+  .login-error { background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.3); color:#fca5a5; border-radius:10px; padding:.8rem 1rem; font-size:.88rem; margin-top:1rem; display:none; text-align:center; }
+  .back-link { text-align:center; margin-top:1.5rem; }
+  .back-link a { color:var(--muted); font-size:.85rem; text-decoration:none; transition:.2s; }
+  .back-link a:hover { color:var(--accent); }
+
+  /* ===== MAIN APP ===== */
+  #app { display:none; flex-direction:column; min-height:100vh; }
+
+  /* TOPBAR */
+  .topbar { background:var(--card); border-bottom:1px solid var(--border); padding:.9rem 1.5rem; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:50; }
+  .topbar-logo { font-family:'Syne',sans-serif; font-size:1.4rem; font-weight:800; color:var(--accent); }
+  .topbar-logo span { color:var(--text); }
+  .topbar-right { display:flex; align-items:center; gap:1rem; }
+  .user-badge { display:flex; align-items:center; gap:.6rem; background:var(--bg2); border:1px solid var(--border2); border-radius:50px; padding:.4rem .9rem; font-size:.85rem; }
+  .user-dot { width:8px; height:8px; border-radius:50%; background:var(--accent3); }
+  .btn-logout { background:transparent; border:1px solid var(--border2); color:var(--muted); padding:.4rem .9rem; border-radius:50px; cursor:pointer; font-family:'DM Sans',sans-serif; font-size:.82rem; transition:.2s; }
+  .btn-logout:hover { border-color:var(--red); color:var(--red); }
+
+  /* LAYOUT */
+  .app-layout { display:flex; flex:1; }
+
+  /* SIDEBAR */
+  .sidebar { width:220px; min-width:220px; background:var(--card); border-right:1px solid var(--border); padding:1.5rem 1rem; display:flex; flex-direction:column; gap:.3rem; }
+  .sidebar-section { font-size:.72rem; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); font-weight:600; margin:1rem 0 .5rem .5rem; }
+  .nav-item { display:flex; align-items:center; gap:.8rem; padding:.75rem 1rem; border-radius:10px; cursor:pointer; transition:.2s; color:var(--muted); font-size:.93rem; border:1px solid transparent; }
+  .nav-item:hover { background:var(--bg2); color:var(--text); }
+  .nav-item.active { background:rgba(0,229,255,.1); border-color:rgba(0,229,255,.2); color:var(--accent); }
+  .nav-icon { font-size:1.1rem; width:22px; text-align:center; }
+
+  /* CONTENT */
+  .content { flex:1; padding:2rem; overflow-y:auto; }
+  .page { display:none; animation:fadeUp .3s ease; }
+  .page.active { display:block; }
+
+  /* PAGE HEADER */
+  .page-header { margin-bottom:2rem; }
+  .page-header h1 { font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:800; }
+  .page-header p { color:var(--muted); font-size:.93rem; margin-top:.3rem; }
+
+  /* CARDS */
+  .tool-card { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:1.8rem; margin-bottom:1.5rem; }
+  .tool-card h3 { font-family:'Syne',sans-serif; font-weight:700; margin-bottom:.3rem; }
+  .tool-card .desc { color:var(--muted); font-size:.9rem; margin-bottom:1.5rem; line-height:1.6; }
+
+  /* FORM ELEMENTS */
+  .input-row { display:grid; grid-template-columns:1fr auto; gap:.8rem; align-items:end; margin-bottom:1rem; }
+  .field label { display:block; font-size:.83rem; color:var(--muted); margin-bottom:.4rem; font-weight:500; }
+  .field input, .field textarea, .field select { width:100%; background:var(--bg2); border:1px solid var(--border2); border-radius:10px; padding:.8rem 1rem; color:var(--text); font-family:'DM Sans',sans-serif; font-size:.93rem; outline:none; transition:.2s; resize:vertical; }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(0,229,255,.08); }
+  .field textarea { min-height:100px; }
+  .btn-ai { background:linear-gradient(135deg,var(--accent),#00a8bf); color:#000; border:none; padding:.85rem 1.8rem; border-radius:50px; font-weight:700; font-size:.95rem; font-family:'DM Sans',sans-serif; cursor:pointer; transition:.25s; white-space:nowrap; }
+  .btn-ai:hover { transform:translateY(-1px); box-shadow:0 0 25px rgba(0,229,255,.35); }
+  .btn-ai:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+  .btn-sm { padding:.5rem 1.2rem; font-size:.85rem; border-radius:50px; border:none; cursor:pointer; font-family:'DM Sans',sans-serif; font-weight:600; transition:.2s; }
+  .btn-outline { background:transparent; border:1px solid var(--border2); color:var(--text); }
+  .btn-outline:hover { border-color:var(--accent); color:var(--accent); }
+  .btn-danger { background:transparent; border:1px solid rgba(239,68,68,.3); color:var(--red); }
+  .btn-danger:hover { background:rgba(239,68,68,.1); }
+
+  /* RESULT BOX */
+  .result-box { background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:1.5rem; margin-top:1.2rem; display:none; }
+  .result-box.show { display:block; animation:fadeUp .3s ease; }
+  .result-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; }
+  .result-header h4 { font-family:'Syne',sans-serif; font-size:1rem; font-weight:700; }
+  .result-content { color:var(--muted); font-size:.9rem; line-height:1.8; white-space:pre-wrap; max-height:450px; overflow-y:auto; }
+  .result-content::-webkit-scrollbar { width:5px; }
+  .result-content::-webkit-scrollbar-track { background:transparent; }
+  .result-content::-webkit-scrollbar-thumb { background:var(--border); border-radius:5px; }
+  .copy-btn { background:var(--accent); color:#000; border:none; padding:.4rem .9rem; border-radius:50px; font-size:.8rem; font-weight:700; cursor:pointer; font-family:'DM Sans',sans-serif; transition:.2s; }
+  .copy-btn:hover { background:#00c4db; }
+
+  /* LOADING */
+  .loading { display:none; align-items:center; gap:.8rem; color:var(--muted); font-size:.9rem; margin-top:1rem; }
+  .loading.show { display:flex; }
+  .spinner { width:20px; height:20px; border:2px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; }
+
+  /* GROUPS GRID */
+  .groups-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1rem; margin-top:1rem; }
+  .group-card { background:var(--card2); border:1px solid var(--border2); border-radius:12px; padding:1.2rem; display:flex; flex-direction:column; gap:.8rem; transition:.2s; }
+  .group-card:hover { border-color:var(--border); }
+  .group-platform { display:inline-flex; align-items:center; gap:.4rem; font-size:.78rem; font-weight:600; padding:.25rem .7rem; border-radius:50px; }
+  .platform-wpp { background:rgba(37,211,102,.1); color:#25d366; }
+  .platform-fb { background:rgba(24,119,242,.1); color:#1877f2; }
+  .group-name { font-weight:600; font-size:.95rem; }
+  .group-desc { color:var(--muted); font-size:.83rem; line-height:1.5; }
+  .group-link { color:var(--accent); font-size:.83rem; text-decoration:none; word-break:break-all; }
+  .group-link:hover { text-decoration:underline; }
+
+  /* ADMIN */
+  .admin-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem; }
+  .users-table { width:100%; border-collapse:collapse; }
+  .users-table th { text-align:left; color:var(--muted); font-size:.8rem; font-weight:600; letter-spacing:.5px; padding:.8rem 1rem; border-bottom:1px solid var(--border); text-transform:uppercase; }
+  .users-table td { padding:.9rem 1rem; border-bottom:1px solid rgba(255,255,255,.04); font-size:.9rem; }
+  .users-table tr:last-child td { border-bottom:none; }
+  .users-table tr:hover td { background:rgba(255,255,255,.02); }
+  .badge-plan { display:inline-block; padding:.25rem .7rem; border-radius:50px; font-size:.75rem; font-weight:600; }
+  .badge-vitalicio { background:rgba(0,229,255,.1); color:var(--accent); }
+  .badge-mensal { background:rgba(124,58,237,.1); color:#a78bfa; }
+  .badge-admin { background:rgba(239,68,68,.1); color:var(--red); }
+
+  /* API KEY BANNER */
+  .apikey-banner { background:rgba(239,68,68,.08); border:1px solid rgba(239,68,68,.25); border-radius:12px; padding:1rem 1.4rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1.5rem; flex-wrap:wrap; }
+  .apikey-banner p { color:#fca5a5; font-size:.88rem; }
+  .apikey-banner strong { color:#f87171; }
+  .btn-config-key { background:var(--accent); color:#000; border:none; padding:.5rem 1.2rem; border-radius:50px; font-weight:700; font-size:.85rem; cursor:pointer; font-family:'DM Sans',sans-serif; white-space:nowrap; }
+
+  /* MODAL NOVO USUÁRIO */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.8); z-index:200; align-items:center; justify-content:center; backdrop-filter:blur(4px); }
+  .modal-overlay.open { display:flex; }
+  .modal-box { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:2rem; max-width:440px; width:90%; animation:fadeUp .3s ease; }
+  .modal-box h3 { font-family:'Syne',sans-serif; font-size:1.3rem; font-weight:800; margin-bottom:1.5rem; }
+  .modal-close-btn { background:transparent; border:1px solid var(--border2); color:var(--muted); padding:.5rem 1rem; border-radius:50px; cursor:pointer; font-family:'DM Sans',sans-serif; font-size:.85rem; transition:.2s; }
+  .modal-close-btn:hover { border-color:var(--red); color:var(--red); }
+  .modal-footer { display:flex; justify-content:flex-end; gap:.8rem; margin-top:1.5rem; }
+  .btn-save { background:var(--accent); color:#000; border:none; padding:.7rem 1.5rem; border-radius:50px; font-weight:700; cursor:pointer; font-family:'DM Sans',sans-serif; font-size:.93rem; transition:.2s; }
+  .btn-save:hover { box-shadow:0 0 20px rgba(0,229,255,.3); }
+
+  /* TOAST */
+  .toast { position:fixed; bottom:2rem; right:2rem; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:.9rem 1.4rem; font-size:.9rem; z-index:500; display:flex; align-items:center; gap:.7rem; animation:slideIn .3s ease; box-shadow:0 8px 32px rgba(0,0,0,.4); }
+  .toast.success { border-color:rgba(16,185,129,.3); }
+  .toast.error { border-color:rgba(239,68,68,.3); }
+  @keyframes slideIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+
+  /* WELCOME BANNER */
+  .welcome-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:1rem; margin-bottom:2rem; }
+  .stat-card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:1.3rem 1.5rem; }
+  .stat-card .label { color:var(--muted); font-size:.83rem; margin-bottom:.5rem; }
+  .stat-card .value { font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:800; }
+  .stat-card .sub { color:var(--muted); font-size:.8rem; margin-top:.2rem; }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+  @media(max-width:700px) {
+    .sidebar { display:none; }
+    .content { padding:1rem; }
+    .topbar { padding:.8rem 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN PAGE ===== -->
+<div id="login-page">
+  <div class="login-box">
+    <div class="login-logo">Venda<span>IA</span></div>
+    <div class="login-sub">Entre com seus dados de acesso</div>
+    <div class="form-group">
+      <label>Usuário</label>
+      <input type="text" id="inp-user" placeholder="Seu nome de usuário" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>Senha</label>
+      <input type="password" id="inp-pass" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <div class="form-group" id="apikey-login-group" style="display:none;">
+      <label style="color:var(--accent);">🔑 API Key Google Gemini <span style="color:var(--muted);font-weight:400;font-size:.78rem;">(só o admin precisa configurar)</span></label>
+      <input type="password" id="inp-apikey" placeholder="AIzaSy..." autocomplete="off">
+      <div style="margin-top:.4rem;font-size:.78rem;color:var(--muted);">Obtenha em <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--accent);">aistudio.google.com</a> → Get API Key (é grátis)</div>
+    </div>
+    <button class="btn-login" onclick="doLogin()">Entrar →</button>
+    <div class="login-error" id="login-error">❌ Usuário ou senha incorretos.</div>
+    <div class="back-link"><a href="vendaia-vendas.html">← Voltar para a página de vendas</a></div>
+  </div>
+</div>
+
+<!-- ===== APP ===== -->
+<div id="app">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-logo">Venda<span>IA</span></div>
+    <div class="topbar-right">
+      <div class="user-badge">
+        <div class="user-dot"></div>
+        <span id="topbar-username">Usuário</span>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">Sair</button>
+    </div>
+  </div>
+
+  <div class="app-layout">
+    <!-- SIDEBAR -->
+    <nav class="sidebar">
+      <div class="sidebar-section">Menu</div>
+      <div class="nav-item active" onclick="showPage('home')">
+        <span class="nav-icon">🏠</span> Início
+      </div>
+      <div class="sidebar-section">Ferramentas IA</div>
+      <div class="nav-item" onclick="showPage('ebook')">
+        <span class="nav-icon">📚</span> Criador de eBook
+      </div>
+      <div class="nav-item" onclick="showPage('pagvenda')">
+        <span class="nav-icon">🖥️</span> Página de Vendas
+      </div>
+      <div class="nav-item" onclick="showPage('grupos')">
+        <span class="nav-icon">🔍</span> Rastreador de Grupos
+      </div>
+      <div class="sidebar-section" id="admin-section" style="display:none">Admin</div>
+      <div class="nav-item" id="nav-admin" style="display:none" onclick="showPage('admin')">
+        <span class="nav-icon">⚙️</span> Gerenciar Usuários
+      </div>
+      <div class="nav-item" id="nav-apikey" style="display:none" onclick="openApiKeyModal()">
+        <span class="nav-icon">🔑</span> API Key IA
+      </div>
+    </nav>
+
+    <!-- CONTENT -->
+    <main class="content">
+
+      <!-- HOME -->
+      <div class="page active" id="page-home">
+        <div class="page-header">
+          <h1>Bem-vindo, <span id="welcome-name">!</span> 👋</h1>
+          <p>Escolha uma ferramenta abaixo para começar a vender com IA.</p>
+        </div>
+        <!-- Banner de aviso API Key (só aparece se não configurada e for admin) -->
+        <div class="apikey-banner" id="apikey-banner" style="display:none;">
+          <p>⚠️ <strong>API Key não configurada.</strong> As ferramentas de IA não vão funcionar até você configurar a chave. <span style="color:var(--muted);font-size:.82rem;">Vá em Menu → 🔑 API Key IA</span></p>
+          <button class="btn-config-key" onclick="openApiKeyModal()">Configurar agora</button>
+        </div>
+        <div class="welcome-grid">
+          <div class="stat-card">
+            <div class="label">📚 eBooks gerados</div>
+            <div class="value" id="stat-ebooks">0</div>
+            <div class="sub">Nesta sessão</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">🖥️ Páginas criadas</div>
+            <div class="value" id="stat-paginas">0</div>
+            <div class="sub">Nesta sessão</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">🔍 Grupos encontrados</div>
+            <div class="value" id="stat-grupos">0</div>
+            <div class="sub">Nesta sessão</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;">
+          <div class="tool-card" style="cursor:pointer;transition:.25s;" onclick="showPage('ebook')" onmouseover="this.style.borderColor='rgba(0,229,255,.4)'" onmouseout="this.style.borderColor='var(--border)'">
+            <div style="font-size:2rem;margin-bottom:.8rem;">📚</div>
+            <h3>Criador de eBook</h3>
+            <p class="desc">Gere eBooks completos e profissionais para o seu nicho com um clique.</p>
+            <span style="color:var(--accent);font-size:.88rem;font-weight:600;">Usar ferramenta →</span>
+          </div>
+          <div class="tool-card" style="cursor:pointer;transition:.25s;" onclick="showPage('pagvenda')" onmouseover="this.style.borderColor='rgba(124,58,237,.4)'" onmouseout="this.style.borderColor='var(--border)'">
+            <div style="font-size:2rem;margin-bottom:.8rem;">🖥️</div>
+            <h3>Página de Vendas</h3>
+            <p class="desc">Crie páginas de vendas persuasivas e profissionais com copywriting de IA.</p>
+            <span style="color:#a78bfa;font-size:.88rem;font-weight:600;">Usar ferramenta →</span>
+          </div>
+          <div class="tool-card" style="cursor:pointer;transition:.25s;" onclick="showPage('grupos')" onmouseover="this.style.borderColor='rgba(16,185,129,.4)'" onmouseout="this.style.borderColor='var(--border)'">
+            <div style="font-size:2rem;margin-bottom:.8rem;">🔍</div>
+            <h3>Rastreador de Grupos</h3>
+            <p class="desc">Encontre grupos de WhatsApp e Facebook do seu nicho para divulgar.</p>
+            <span style="color:var(--accent3);font-size:.88rem;font-weight:600;">Usar ferramenta →</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- EBOOK -->
+      <div class="page" id="page-ebook">
+        <div class="page-header">
+          <h1>📚 Criador de eBook com IA</h1>
+          <p>Preencha as informações abaixo e a IA criará um eBook completo para o seu nicho.</p>
+        </div>
+        <div class="tool-card">
+          <h3>Gerar eBook</h3>
+          <p class="desc">Informe o nicho e o assunto principal. A IA cria título, introdução, capítulos e conclusão.</p>
+          <div class="field" style="margin-bottom:1rem;">
+            <label>Nicho</label>
+            <input type="text" id="ebook-nicho" placeholder="Ex: Emagrecimento, Finanças, Relacionamentos, Pets...">
+          </div>
+          <div class="field" style="margin-bottom:1rem;">
+            <label>Tema / Foco do eBook</label>
+            <input type="text" id="ebook-tema" placeholder="Ex: Como perder 5kg em 30 dias sem passar fome">
+          </div>
+          <div class="field" style="margin-bottom:1.2rem;">
+            <label>Número de capítulos</label>
+            <select id="ebook-caps">
+              <option value="5">5 capítulos</option>
+              <option value="7" selected>7 capítulos</option>
+              <option value="10">10 capítulos</option>
+            </select>
+          </div>
+          <button class="btn-ai" onclick="gerarEbook()" id="btn-ebook">✨ Gerar eBook com IA</button>
+          <div class="loading" id="load-ebook"><div class="spinner"></div> <span id="load-ebook-msg">A IA está criando seu eBook completo... (pode levar até 30s)</span></div>
+          <div class="result-box" id="result-ebook">
+            <div class="result-header">
+              <h4>📄 eBook Gerado</h4>
+              <button class="copy-btn" onclick="copiar('result-ebook-text')">Copiar</button>
+            </div>
+            <div class="result-content" id="result-ebook-text"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PÁGINA DE VENDAS -->
+      <div class="page" id="page-pagvenda">
+        <div class="page-header">
+          <h1>🖥️ Gerador de Página de Vendas</h1>
+          <p>Crie uma página de vendas persuasiva com copywriting gerado por IA.</p>
+        </div>
+        <div class="tool-card">
+          <h3>Criar Página de Vendas</h3>
+          <p class="desc">Informe o produto, nicho e benefícios. A IA cria um copy completo de alta conversão.</p>
+          <div class="field" style="margin-bottom:1rem;">
+            <label>Nome do Produto</label>
+            <input type="text" id="pv-produto" placeholder="Ex: Método Detox 21 Dias">
+          </div>
+          <div class="field" style="margin-bottom:1rem;">
+            <label>Nicho</label>
+            <input type="text" id="pv-nicho" placeholder="Ex: Emagrecimento, Finanças, Moda...">
+          </div>
+          <div class="field" style="margin-bottom:1rem;">
+            <label>Principais benefícios (separe por vírgula)</label>
+            <input type="text" id="pv-beneficios" placeholder="Ex: Perde peso, melhora saúde, mais energia">
+          </div>
+          <div class="field" style="margin-bottom:1rem;">
+            <label>Preço do produto</label>
+            <input type="text" id="pv-preco" placeholder="Ex: R$ 97,00">
+          </div>
+          <div class="field" style="margin-bottom:1.2rem;">
+            <label>Público-alvo</label>
+            <input type="text" id="pv-publico" placeholder="Ex: Mulheres acima de 30 anos que querem emagrecer">
+          </div>
+          <button class="btn-ai" onclick="gerarPagVenda()" id="btn-pv">✨ Gerar Página de Vendas com IA</button>
+          <div class="loading" id="load-pv"><div class="spinner"></div> A IA está criando seu copy...</div>
+          <div class="result-box" id="result-pv">
+            <div class="result-header">
+              <h4>🖥️ Página de Vendas Gerada</h4>
+              <button class="copy-btn" onclick="copiar('result-pv-text')">Copiar</button>
+            </div>
+            <div class="result-content" id="result-pv-text"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GRUPOS -->
+      <div class="page" id="page-grupos">
+        <div class="page-header">
+          <h1>🔍 Rastreador de Grupos</h1>
+          <p>Encontre grupos de WhatsApp e Facebook do seu nicho para divulgar seus produtos.</p>
+        </div>
+        <div class="tool-card">
+          <h3>Buscar Grupos por Nicho</h3>
+          <p class="desc">Informe o nicho e a IA vai encontrar sugestões de grupos e estratégias de onde encontrá-los.</p>
+          <div class="field" style="margin-bottom:1rem;">
+            <label>Nicho</label>
+            <input type="text" id="g-nicho" placeholder="Ex: Emagrecimento, Finanças, Artesanato, Moda...">
+          </div>
+          <div class="field" style="margin-bottom:1.2rem;">
+            <label>Plataforma</label>
+            <select id="g-plat">
+              <option value="ambas">WhatsApp e Facebook</option>
+              <option value="whatsapp">Somente WhatsApp</option>
+              <option value="facebook">Somente Facebook</option>
+            </select>
+          </div>
+          <button class="btn-ai" onclick="rastrearGrupos()" id="btn-g">🔍 Buscar Grupos com IA</button>
+          <div class="loading" id="load-g"><div class="spinner"></div> A IA está buscando grupos...</div>
+          <div class="result-box" id="result-g">
+            <div class="result-header">
+              <h4>📋 Grupos Encontrados</h4>
+              <button class="copy-btn" onclick="copiar('result-g-text')">Copiar</button>
+            </div>
+            <div class="result-content" id="result-g-text"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ADMIN -->
+      <div class="page" id="page-admin">
+        <div class="page-header">
+          <h1>⚙️ Gerenciar Usuários</h1>
+          <p>Crie e gerencie os acessos da plataforma VendaIA.</p>
+        </div>
+        <div class="tool-card">
+          <div class="admin-header">
+            <h3>Usuários cadastrados</h3>
+            <button class="btn-ai" style="padding:.7rem 1.5rem;font-size:.9rem;" onclick="openUserModal()">+ Novo Usuário</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="users-table" id="users-table">
+              <thead>
+                <tr>
+                  <th>Usuário</th>
+                  <th>Nome</th>
+                  <th>Plano</th>
+                  <th>Criado em</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- MODAL NOVO USUÁRIO -->
+<div class="modal-overlay" id="user-modal">
+  <div class="modal-box">
+    <h3>Novo Usuário</h3>
+    <div class="field" style="margin-bottom:1rem;">
+      <label>Usuário (login)</label>
+      <input type="text" id="nu-user" placeholder="Ex: joao123">
+    </div>
+    <div class="field" style="margin-bottom:1rem;">
+      <label>Nome completo</label>
+      <input type="text" id="nu-nome" placeholder="Ex: João Silva">
+    </div>
+    <div class="field" style="margin-bottom:1rem;">
+      <label>Senha</label>
+      <input type="password" id="nu-pass" placeholder="Crie uma senha forte">
+    </div>
+    <div class="field" style="margin-bottom:1rem;">
+      <label>Plano</label>
+      <select id="nu-plano">
+        <option value="mensal">Mensal</option>
+        <option value="vitalicio">Vitalício</option>
+      </select>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-close-btn" onclick="closeUserModal()">Cancelar</button>
+      <button class="btn-save" onclick="salvarUsuario()">Salvar Usuário</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL API KEY -->
+<div class="modal-overlay" id="apikey-modal">
+  <div class="modal-box">
+    <h3>🔑 Configurar API Key do Gemini</h3>
+    <p style="color:var(--muted);font-size:.88rem;margin-bottom:1.2rem;line-height:1.6;">Cole aqui sua chave da API do Google Gemini. Ela fica salva apenas neste navegador.</p>
+    <div class="field" style="margin-bottom:1rem;">
+      <label>API Key</label>
+      <input type="password" id="apikey-input" placeholder="AIzaSy...">
+    </div>
+    <p style="color:var(--muted);font-size:.78rem;margin-bottom:1rem;">🔒 A chave é salva localmente e nunca enviada para terceiros. Obtenha sua chave em <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--accent);">aistudio.google.com</a></p>
+    <div class="modal-footer">
+      <button class="modal-close-btn" onclick="closeApiKeyModal()">Cancelar</button>
+      <button class="btn-save" onclick="salvarApiKey()">Salvar Chave</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== DADOS ==========
+const USERS_KEY = 'vendaia_users';
+
+function getUsers() {
+  const raw = localStorage.getItem(USERS_KEY);
+  if (raw) return JSON.parse(raw);
+  // usuários default
+  const defaultUsers = [
+    { username: 'davi dono', nome: 'Davi (Admin)', pass: 'Karoline8@', plano: 'admin', criado: new Date().toLocaleDateString('pt-BR') }
+  ];
+  localStorage.setItem(USERS_KEY, JSON.stringify(defaultUsers));
+  return defaultUsers;
+}
+function saveUsers(arr) {
+  localStorage.setItem(USERS_KEY, JSON.stringify(arr));
+}
+
+let currentUser = null;
+
+// ========== LOGIN ==========
+document.getElementById('inp-pass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+document.getElementById('inp-apikey').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+document.getElementById('inp-user').addEventListener('input', function() {
+  // Mostra campo de API key quando digitar o usuário admin
+  const users = getUsers();
+  const u = this.value.trim();
+  const isAdmin = users.find(x => x.username === u && x.plano === 'admin');
+  document.getElementById('apikey-login-group').style.display = isAdmin ? 'block' : 'none';
+  // Preenche automaticamente se já tiver salva
+  if (isAdmin && getApiKey()) {
+    document.getElementById('inp-apikey').placeholder = '✓ Chave já salva (deixe em branco para manter)';
+  }
+});
+
+function doLogin() {
+  const u = document.getElementById('inp-user').value.trim();
+  const p = document.getElementById('inp-pass').value;
+  const users = getUsers();
+  const found = users.find(x => x.username === u && x.pass === p);
+  if (!found) {
+    document.getElementById('login-error').style.display = 'block';
+    return;
+  }
+  document.getElementById('login-error').style.display = 'none';
+  currentUser = found;
+  document.getElementById('topbar-username').textContent = found.nome;
+  document.getElementById('welcome-name').textContent = found.nome + '!';
+
+  if (found.plano === 'admin') {
+    // Salva API key se foi digitada
+    const keyInput = document.getElementById('inp-apikey').value.trim();
+    if (keyInput) {
+      saveApiKey(keyInput);
+    }
+    document.getElementById('admin-section').style.display = 'block';
+    document.getElementById('nav-admin').style.display = 'flex';
+    document.getElementById('nav-apikey').style.display = 'flex';
+    if (!getApiKey()) {
+      document.getElementById('apikey-banner').style.display = 'flex';
+    } else {
+      document.getElementById('apikey-banner').style.display = 'none';
+    }
+  }
+
+  document.getElementById('login-page').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  renderUsersTable();
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('login-page').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('inp-user').value = '';
+  document.getElementById('inp-pass').value = '';
+  document.getElementById('admin-section').style.display = 'none';
+  document.getElementById('nav-admin').style.display = 'none';
+  document.getElementById('nav-apikey').style.display = 'none';
+}
+
+// ========== NAVEGAÇÃO ==========
+let stats = { ebooks:0, paginas:0, grupos:0 };
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const navMap = { home:'home', ebook:'ebook', pagvenda:'pagvenda', grupos:'grupos', admin:'admin' };
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if(n.textContent.trim().toLowerCase().includes(id.replace('pag','pag').toLowerCase()) || 
+       (id==='home'&&n.textContent.includes('Início')) ||
+       (id==='ebook'&&n.textContent.includes('eBook')) ||
+       (id==='pagvenda'&&n.textContent.includes('Vendas')) ||
+       (id==='grupos'&&n.textContent.includes('Grupos')) ||
+       (id==='admin'&&n.textContent.includes('Gerenciar'))) {
+      n.classList.add('active');
+    }
+  });
+  if(id==='admin') renderUsersTable();
+}
+
+// ========== API KEY ==========
+const APIKEY_KEY = 'vendaia_apikey';
+function getApiKey() { return localStorage.getItem(APIKEY_KEY) || ''; }
+function saveApiKey(k) { localStorage.setItem(APIKEY_KEY, k); }
+
+function openApiKeyModal() {
+  const k = getApiKey();
+  document.getElementById('apikey-input').value = k ? k.slice(0,8)+'••••••••••••••••••' : '';
+  document.getElementById('apikey-modal').classList.add('open');
+}
+function closeApiKeyModal() { document.getElementById('apikey-modal').classList.remove('open'); }
+function salvarApiKey() {
+  const v = document.getElementById('apikey-input').value.trim();
+  if (!v || v.includes('•')) { showToast('Cole uma chave válida!','error'); return; }
+  saveApiKey(v);
+  closeApiKeyModal();
+  document.getElementById('apikey-banner').style.display = 'none';
+  showToast('✅ API Key salva com sucesso!','success');
+}
+document.getElementById('apikey-modal').addEventListener('click', function(e){ if(e.target===this) closeApiKeyModal(); });
+
+// ========== GEMINI API ==========
+async function callAI(prompt, maxTokens = 4000) {
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    openApiKeyModal();
+    throw new Error('Cole sua API Key do Gemini para usar as ferramentas de IA.');
+  }
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { maxOutputTokens: maxTokens, temperature: 0.8 }
+    })
+  });
+
+  const data = await resp.json();
+
+  if (!resp.ok) {
+    const msg = data?.error?.message || `Erro ${resp.status}`;
+    if (resp.status === 400 || resp.status === 401 || resp.status === 403) {
+      openApiKeyModal();
+      throw new Error('API Key inválida. Verifique e cole novamente.');
+    }
+    if (resp.status === 429) throw new Error('Limite atingido. Aguarde e tente novamente.');
+    throw new Error(msg);
+  }
+
+  const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+  if (!text) throw new Error('Resposta vazia. Tente novamente.');
+  return text;
+}
+
+// ========== EBOOK ==========
+async function gerarEbook() {
+  if (location.protocol === 'file:') {
+    showToast('⚠️ Abra o arquivo em um servidor web, não direto do disco. Use o VS Code Live Server ou similar.', 'error');
+    return;
+  }
+  const nicho = document.getElementById('ebook-nicho').value.trim();
+  const tema  = document.getElementById('ebook-tema').value.trim();
+  const caps  = document.getElementById('ebook-caps').value;
+  if (!nicho||!tema) { showToast('Preencha o nicho e o tema!','error'); return; }
+
+  document.getElementById('btn-ebook').disabled = true;
+  document.getElementById('load-ebook').classList.add('show');
+  document.getElementById('result-ebook').classList.remove('show');
+
+  const prompt = `Você é um especialista em criação de eBooks para venda online. Crie um eBook completo em português brasileiro sobre o tema "${tema}" para o nicho de "${nicho}".
+
+O eBook deve ter EXATAMENTE ${caps} capítulos. Use a estrutura abaixo com todo o conteúdo preenchido:
+
+📖 TÍTULO: [Crie um título chamativo e vendável]
+
+✍️ INTRODUÇÃO
+[Escreva 3 parágrafos envolventes que apresentem o tema, conectem com a dor do leitor e prometam a transformação que o eBook entrega]
+
+${[...Array(parseInt(caps))].map((_,i)=>`📌 CAPÍTULO ${i+1}: [Título criativo e específico para este capítulo]
+[Escreva pelo menos 4 parágrafos completos com conteúdo rico, dicas práticas e exemplos reais para este capítulo. Seja detalhado e valioso.]`).join('\n\n')}
+
+🎯 CONCLUSÃO
+[Escreva 3 parágrafos: resumo da jornada, motivação final e chamada para ação clara]
+
+💡 BÔNUS: 7 dicas rápidas extras sobre ${tema}
+[Liste 7 dicas numeradas, cada uma com 2-3 frases de explicação]
+
+Escreva o eBook COMPLETO com TODO o conteúdo de cada seção. Não use placeholders ou "[...]". Use linguagem clara, motivacional e prática. O conteúdo deve ser rico e valioso para quem quer resultado no nicho de ${nicho}.`;
+
+  try {
+    const res = await callAI(prompt, 8000);
+    document.getElementById('result-ebook-text').textContent = res;
+    document.getElementById('result-ebook').classList.add('show');
+    stats.ebooks++;
+    document.getElementById('stat-ebooks').textContent = stats.ebooks;
+    showToast('✅ eBook gerado com sucesso!','success');
+  } catch(e) {
+    showToast('❌ ' + (e.message || 'Erro ao gerar. Tente novamente.'),'error');
+  }
+  document.getElementById('btn-ebook').disabled = false;
+  document.getElementById('load-ebook').classList.remove('show');
+}
+
+// ========== PÁGINA DE VENDAS ==========
+async function gerarPagVenda() {
+  const produto   = document.getElementById('pv-produto').value.trim();
+  const nicho     = document.getElementById('pv-nicho').value.trim();
+  const beneficios= document.getElementById('pv-beneficios').value.trim();
+  const preco     = document.getElementById('pv-preco').value.trim();
+  const publico   = document.getElementById('pv-publico').value.trim();
+  if(!produto||!nicho) { showToast('Preencha pelo menos o produto e nicho!','error'); return; }
+
+  document.getElementById('btn-pv').disabled = true;
+  document.getElementById('load-pv').classList.add('show');
+  document.getElementById('result-pv').classList.remove('show');
+
+  const prompt = `Você é um copywriter especialista em vendas digitais brasileiras. Crie uma página de vendas completa e persuasiva em português brasileiro para:
+
+Produto: ${produto}
+Nicho: ${nicho}
+Benefícios: ${beneficios||'não informado'}
+Preço: ${preco||'não informado'}
+Público-alvo: ${publico||'não informado'}
+
+Estruture a página assim:
+
+🔥 HEADLINE PRINCIPAL (manchete poderosa e irresistível)
+
+💡 SUBHEADLINE (complementa a headline)
+
+😩 DOR / PROBLEMA
+[Identifique profundamente a dor do público-alvo - 2 parágrafos]
+
+✨ A SOLUÇÃO
+[Apresente o produto como a solução ideal - 2 parágrafos]
+
+🎯 O QUE VOCÊ VAI RECEBER:
+[Liste 6-8 benefícios com marcadores]
+
+🏆 RESULTADOS QUE NOSSOS CLIENTES TIVERAM:
+[3 depoimentos fictícios realistas]
+
+❌ PARA QUEM NÃO É:
+[2-3 pontos]
+
+✅ PARA QUEM É:
+[3-4 pontos]
+
+💰 INVESTIMENTO:
+[Apresente o preço de forma persuasiva, ancorando o valor]
+
+🎁 BÔNUS EXCLUSIVOS:
+[3 bônus atrativos]
+
+⚡ CHAMADA PARA AÇÃO:
+[CTA poderoso e urgente]
+
+⏰ URGÊNCIA / ESCASSEZ:
+[Crie senso de urgência]
+
+🛡️ GARANTIA:
+[Garantia que elimina objeções]
+
+Escreva com emoção, persuasão e linguagem que conecte com o público brasileiro.`;
+
+  try {
+    const res = await callAI(prompt, 3000);
+    document.getElementById('result-pv-text').textContent = res;
+    document.getElementById('result-pv').classList.add('show');
+    stats.paginas++;
+    document.getElementById('stat-paginas').textContent = stats.paginas;
+    showToast('✅ Página de vendas gerada!','success');
+  } catch(e) {
+    showToast('❌ ' + (e.message || 'Erro ao gerar. Tente novamente.'),'error');
+  }
+  document.getElementById('btn-pv').disabled = false;
+  document.getElementById('load-pv').classList.remove('show');
+}
+
+// ========== GRUPOS ==========
+async function rastrearGrupos() {
+  const nicho = document.getElementById('g-nicho').value.trim();
+  const plat  = document.getElementById('g-plat').value;
+  if(!nicho) { showToast('Informe o nicho!','error'); return; }
+
+  document.getElementById('btn-g').disabled = true;
+  document.getElementById('load-g').classList.add('show');
+  document.getElementById('result-g').classList.remove('show');
+
+  const platTexto = plat==='ambas'?'WhatsApp e Facebook':plat==='whatsapp'?'WhatsApp':'Facebook';
+
+  const prompt = `Você é um especialista em marketing digital e vendas nas redes sociais. Ajude alguém que quer vender no nicho de "${nicho}" a encontrar grupos de ${platTexto} para divulgar seus produtos.
+
+Crie um guia completo com:
+
+🔍 TERMOS DE BUSCA PARA ENCONTRAR GRUPOS:
+[Liste 10-15 termos de busca específicos que a pessoa deve usar para encontrar grupos no ${platTexto} sobre ${nicho}. Seja muito específico.]
+
+📍 ONDE BUSCAR:
+[Explique passo a passo como encontrar grupos no ${platTexto}]
+
+${plat!=='facebook'?`📱 GRUPOS DE WHATSAPP - ESTRATÉGIA:
+[Como encontrar e entrar em grupos de WhatsApp do nicho. Mencione ferramentas, sites agregadores de links de grupos como SuperGrupos.app, GrupoWhats.com e similares. Liste tipos de grupos a procurar.]`:''}
+
+${plat!=='whatsapp'?`👥 GRUPOS DO FACEBOOK - ESTRATÉGIA:
+[Como encontrar grupos no Facebook, quais palavras-chave usar, como filtrar por grupos ativos, quantos membros procurar, etc.]`:''}
+
+💬 COMO SE APRESENTAR NOS GRUPOS:
+[Script de apresentação para usar ao entrar nos grupos sem parecer spam]
+
+📊 ESTRATÉGIA DE DIVULGAÇÃO:
+[Como divulgar de forma eficaz sem ser banido]
+
+⚠️ REGRAS IMPORTANTES:
+[O que NÃO fazer para não ser expulso]
+
+🎯 META:
+[Quantos grupos entrar por dia, como monitorar resultados]
+
+Seja extremamente prático e específico para o nicho de "${nicho}".`;
+
+  try {
+    const res = await callAI(prompt, 4000);
+    document.getElementById('result-g-text').textContent = res;
+    document.getElementById('result-g').classList.add('show');
+    stats.grupos++;
+    document.getElementById('stat-grupos').textContent = stats.grupos;
+    showToast('✅ Grupos e estratégia encontrados!','success');
+  } catch(e) {
+    showToast('❌ ' + (e.message || 'Erro ao buscar. Tente novamente.'),'error');
+  }
+  document.getElementById('btn-g').disabled = false;
+  document.getElementById('load-g').classList.remove('show');
+}
+
+// ========== ADMIN ==========
+function renderUsersTable() {
+  const users = getUsers();
+  const tbody = document.getElementById('users-tbody');
+  if(!tbody) return;
+  tbody.innerHTML = '';
+  users.forEach((u,i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><code style="background:var(--bg2);padding:.2rem .5rem;border-radius:5px;font-size:.85rem;">${u.username}</code></td>
+      <td>${u.nome}</td>
+      <td><span class="badge-plan ${u.plano==='admin'?'badge-admin':u.plano==='vitalicio'?'badge-vitalicio':'badge-mensal'}">${u.plano==='admin'?'Admin':u.plano==='vitalicio'?'Vitalício':'Mensal'}</span></td>
+      <td style="color:var(--muted);">${u.criado}</td>
+      <td>${u.plano!=='admin'?`<button class="btn-sm btn-danger" onclick="deletarUsuario(${i})">Remover</button>`:'<span style="color:var(--muted);font-size:.8rem;">—</span>'}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function deletarUsuario(i) {
+  const users = getUsers();
+  if(users[i].plano==='admin') return;
+  if(!confirm(`Remover o usuário "${users[i].username}"?`)) return;
+  users.splice(i,1);
+  saveUsers(users);
+  renderUsersTable();
+  showToast('Usuário removido.','success');
+}
+
+function openUserModal() { document.getElementById('user-modal').classList.add('open'); }
+function closeUserModal() {
+  document.getElementById('user-modal').classList.remove('open');
+  document.getElementById('nu-user').value='';
+  document.getElementById('nu-nome').value='';
+  document.getElementById('nu-pass').value='';
+  document.getElementById('nu-plano').value='mensal';
+}
+
+function salvarUsuario() {
+  const u = document.getElementById('nu-user').value.trim();
+  const n = document.getElementById('nu-nome').value.trim();
+  const p = document.getElementById('nu-pass').value;
+  const pl= document.getElementById('nu-plano').value;
+  if(!u||!n||!p) { showToast('Preencha todos os campos!','error'); return; }
+  const users = getUsers();
+  if(users.find(x=>x.username===u)) { showToast('Esse usuário já existe!','error'); return; }
+  users.push({ username:u, nome:n, pass:p, plano:pl, criado:new Date().toLocaleDateString('pt-BR') });
+  saveUsers(users);
+  closeUserModal();
+  renderUsersTable();
+  showToast(`✅ Usuário "${u}" criado com sucesso!`,'success');
+}
+
+document.getElementById('user-modal').addEventListener('click', function(e){ if(e.target===this) closeUserModal(); });
+
+// ========== COPIAR ==========
+function copiar(id) {
+  const txt = document.getElementById(id).textContent;
+  navigator.clipboard.writeText(txt).then(()=>showToast('✅ Copiado!','success')).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);showToast('✅ Copiado!','success');
+  });
+}
+
+// ========== TOAST ==========
+function showToast(msg, type='success') {
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(()=>t.remove(),300); }, 3000);
+}
+</script>
+</body>
+</html>
